@@ -21,7 +21,7 @@ from pathlib import Path
 
 SRC = Path("모바일/작성기.html")
 OUT = Path("모바일/웹배포")
-VERSION = "11"  # 내용이 바뀌면 올려서 휴대폰의 옛 캐시를 비웁니다
+VERSION = "12"  # 내용이 바뀌면 올려서 휴대폰의 옛 캐시를 비웁니다
 
 # 앱마다 다른 것 (아이콘은 작성기가 루트, 미리보기가 html/ 에서 '../' 로 가져다 씁니다)
 APPS = {

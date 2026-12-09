@@ -1942,7 +1942,7 @@ if (typeof module !== "undefined") module.exports = Engine;
     "멜로이:소개문": { max: 30000, intro: true, deny: tagSet("script iframe embed object"),
       notes: ["상세설명(소개 페이지). 공백 포함 30,000자 이내", "JS 전면 금지: <script>, on… 속성, javascript: 주소", "<iframe>·<embed>·<object> 금지",
         "<style> 블록 1개 + 인라인 style. 외부 CSS는 Google Fonts(fonts.googleapis.com)만 — 다른 호스트를 @import하는 <style> 블록은 통째로 빠짐",
-        "이미지는 외부 https <img>만, max-width:100%", "360px 모바일 기준, 가로 스크롤 없이 % 폭으로 (미리보기 폭 기본값 360)",
+        "이미지는 외부 https <img>만, max-width:100%", "360px 모바일 기준, % 폭으로. 화면보다 넓은 부분은 가로 스크롤 없이 잘림 (미리보기도 똑같이 자름)",
         "상호작용은 CSS만 (:hover, details·summary, radio + :checked, scroll-snap). 앵커(#id) 이동 X", "HTML만, 루트 <div> 하나", "{{user}} 사용 가능"] },
     "루모:상태창": { max: 30000, noUser: true, allow: tagSet(LUMO_TAGS["지원하는 태그"].map(([, t]) => t).join(" ")), tagGroups: LUMO_TAGS,
       notes: ["답변 하단에 표시. 30,000자 이내", "{{user}} 대신 '유저'로 표기 (작업 규칙)", "이름 치환: {{char}} → 캐릭터 이름, {{user}} → 유저(페르소나) 이름",
@@ -2046,13 +2046,13 @@ if (typeof module !== "undefined") module.exports = Engine;
         .matchAll(/(?<![\w-])(min-width|width|flex-basis)\s*:\s*(\d+(?:\.\d+)?)px/gi))
         (Number(m[2]) > PV_MOBILE ? wide : fixed).push(`${m[1]}:${m[2]}px`);
       const wideLines = pvLineList(src, /(?<![\w-])(?:min-width|width|flex-basis)\s*:\s*(?:36[1-9]|3[7-9]\d|[4-9]\d\d|\d{4,})(?:\.\d+)?px/gi);
-      if (wide.length) note("wide", "warn", `${PV_MOBILE}px보다 넓은 고정 폭`, `${[...new Set(wide)].slice(0, 3).join(", ")} — 모바일에서 가로 스크롤이 생김 → % 폭이나 max-width:100%로`, wideLines);
+      if (wide.length) note("wide", "warn", `${PV_MOBILE}px보다 넓은 고정 폭`, `${[...new Set(wide)].slice(0, 3).join(", ")} — 모바일 화면 밖으로 나간 부분이 잘림 → % 폭이나 max-width:100%로`, wideLines);
       else if (fixed.some((f) => Number(f.match(/(\d+(?:\.\d+)?)px/)[1]) >= 200))
         note("fixed", "warn", "큰 고정 px 폭", `${[...new Set(fixed)].filter((f) => Number(f.match(/(\d+(?:\.\d+)?)px/)[1]) >= 200).slice(0, 3).join(", ")} — 지침상 고정 px 대신 % 폭`, []);
       const imgs = [...doc.querySelectorAll("img")];
       const cssImgOk = /(^|[},\s])img\b[^{]*\{[^}]*max-width\s*:\s*100%/i.test(css);
       const noMax = imgs.filter((el) => !cssImgOk && !/max-width\s*:\s*100%/i.test(el.getAttribute("style") || ""));
-      if (noMax.length) note("img-max", "warn", `max-width:100%가 없는 이미지${noMax.length > 1 ? ` ${noMax.length}개` : ""}`, "지침상 <img>에는 항상 max-width:100% (넓은 사진이 화면 밖으로 나감)", pvLineList(src, tagRe("img")));
+      if (noMax.length) note("img-max", "warn", `max-width:100%가 없는 이미지${noMax.length > 1 ? ` ${noMax.length}개` : ""}`, "지침상 <img>에는 항상 max-width:100% (넓은 사진은 화면 밖 부분이 잘림)", pvLineList(src, tagRe("img")));
       if (styles.length > 1) note("style-count", "warn", `<style> 블록이 ${styles.length}개입니다`, "지침상 <style> 블록은 1개", pvLineList(src, tagRe("style")));
       const tops = [...doc.body.childNodes].filter((n) => n.nodeType === 1 ? n.localName !== "style" && n.localName !== "link" : n.nodeType === 3 && n.textContent.trim());
       if (tops.length !== 1 || tops[0].localName !== "div") note("root", "warn", "루트가 <div> 하나가 아닙니다", "지침상 HTML 전체를 <div> 하나로 감쌈", []);
@@ -2074,6 +2074,7 @@ if (typeof module !== "undefined") module.exports = Engine;
     const t = PV_THEME[PV.bg];
     const doc = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">`
       + `<style>:root{color-scheme:${PV.bg};--chat-message-text:${t.text};--chat-dialogue-text:${t.dialogue};--chat-message-box-background:${t.box}}`
+      + (rule.intro ? "html,body{overflow-x:hidden}" : "")  // 멜로이 소개 페이지는 넘친 부분을 가로 스크롤 없이 잘라 냄
       + `html,body{margin:0}body{padding:12px;background:${t.bg};color:${t.ink};`
       + `font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}</style>`
       + `</head><body>${html}</body></html>`;
